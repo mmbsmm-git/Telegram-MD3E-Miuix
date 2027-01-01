@@ -30,3 +30,7 @@
 ## 登录
 
 CI 从 `API_ID` / `API_HASH`（或 `KEYS`）secrets 写 `local.properties`，Gradle 读进 `BuildConfig.API_ID` / `API_HASH`。没有凭据时包能编译但不能登录——必须填自己的 my.telegram.org 凭据，这是 Telegram 对第三方客户端的硬性要求。
+
+## 顺带保留：不显示广告 / 高级版推广
+
+`ui/UiCleaner.kt` 里两个显示层开关：`HIDE_PREMIUM_PROMO`（隐藏设置页 Premium / Stars / Business 推广组）与 `HIDE_ADS`（上游本身没有 sponsored message 渲染器，保留开关占位）。只隐藏 UI 入口，不动 TDLib、服务端状态或权益校验。改 `false` 即可恢复。
