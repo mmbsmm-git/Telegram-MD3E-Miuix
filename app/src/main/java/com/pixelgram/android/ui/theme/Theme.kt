@@ -14,9 +14,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.pixelgram.android.settings.AppearanceSettings
 import com.pixelgram.android.settings.ThemeMode
+import com.pixelgram.android.settings.UiStyle
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 
 private val chatSchemes = android.util.LruCache<Pair<Int, Boolean>, ColorScheme>(48)
 
@@ -36,6 +41,25 @@ internal fun systemScheme(dark: Boolean): ColorScheme {
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else if (dark) PixelDarkScheme else PixelLightScheme
     }
+}
+
+/** Map Miuix's Monet scheme onto the Material 3 scheme that all existing screens read. */
+@Composable
+private fun miuixMaterialScheme(base: ColorScheme): ColorScheme {
+    val m = MiuixTheme.colorScheme
+    return base.copy(
+        primary = m.primary,
+        onPrimary = m.onPrimary,
+        background = m.surface,
+        onBackground = m.onSurface,
+        surface = m.surface,
+        onSurface = m.onSurface,
+        surfaceContainer = m.surface,
+        surfaceContainerHigh = m.surface,
+        onSurfaceVariant = m.onSurfaceVariantSummary,
+        outline = m.onSurfaceVariantSummary.copy(alpha = 0.45f),
+        surfaceTint = m.primary,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -59,25 +83,48 @@ fun PixelTheme(settings: AppearanceSettings, content: @Composable () -> Unit) {
         dark -> PixelDarkScheme
         else -> PixelLightScheme
     }
-    androidx.compose.runtime.SideEffect { com.pixelgram.android.notify.NotificationAccent.save(context, scheme.primary.toArgb(), scheme.onPrimary.toArgb()) }
     val typography = remember(settings.appFont, settings.emojiStyle, settings.fontStamp) { pixelTypography(AppFonts.family(context, settings.appFont, settings.emojiStyle)) }
-    MaterialExpressiveTheme(
-        colorScheme = scheme,
-        typography = typography,
-        motionScheme = MotionScheme.expressive(),
-    ) {
-        CompositionLocalProvider(
-            LocalAvatarShape provides animatedAvatarShape(settings.avatarShape, settings.avatarCorner),
-            LocalAvatarKindShapes provides AvatarKinds.associateWith { kind ->
-                androidx.compose.runtime.key(kind) { animatedAvatarShape(settings.kindShapes[kind.name] ?: settings.avatarShape, settings.avatarCorner) }
-            },
-            LocalDarkTheme provides dark,
-            com.pixelgram.android.feature.chat.LocalImportedTheme provides remember(settings.importedTheme, dark) {
-                com.pixelgram.android.settings.ImportedTheme.decode(settings.importedTheme)?.takeIf { it.dark == dark }
-            },
-            LocalAppearance provides settings,
-            content = content,
-        )
+
+    val body = @Composable {
+        val effective = if (settings.uiStyle == UiStyle.MIUIX) miuixMaterialScheme(scheme) else scheme
+        androidx.compose.runtime.SideEffect {
+            com.pixelgram.android.notify.NotificationAccent.save(context, effective.primary.toArgb(), effective.onPrimary.toArgb())
+        }
+        MaterialExpressiveTheme(
+            colorScheme = effective,
+            typography = typography,
+            motionScheme = MotionScheme.expressive(),
+        ) {
+            CompositionLocalProvider(
+                LocalAvatarShape provides animatedAvatarShape(settings.avatarShape, settings.avatarCorner),
+                LocalAvatarKindShapes provides AvatarKinds.associateWith { kind ->
+                    androidx.compose.runtime.key(kind) { animatedAvatarShape(settings.kindShapes[kind.name] ?: settings.avatarShape, settings.avatarCorner) }
+                },
+                LocalDarkTheme provides dark,
+                com.pixelgram.android.feature.chat.LocalImportedTheme provides remember(settings.importedTheme, dark) {
+                    com.pixelgram.android.settings.ImportedTheme.decode(settings.importedTheme)?.takeIf { it.dark == dark }
+                },
+                LocalAppearance provides settings,
+                LocalUiStyle provides settings.uiStyle,
+                content = content,
+            )
+        }
+    }
+
+    if (settings.uiStyle == UiStyle.MIUIX) {
+        val controller = remember(settings.dynamicColor, settings.themeSeed, settings.themeMode, dark) {
+            val mode = if (settings.dynamicColor) ColorSchemeMode.MonetSystem
+                else if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight
+            val key: Color? = if (settings.dynamicColor || settings.themeSeed == 0) null else Color(settings.themeSeed)
+            ThemeController(
+                colorSchemeMode = mode,
+                keyColor = key,
+                isDark = if (settings.themeMode == ThemeMode.System) null else dark,
+            )
+        }
+        MiuixTheme(controller = controller, content = body)
+    } else {
+        body()
     }
 }
 

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Shape
 val LocalAvatarShape = androidx.compose.runtime.compositionLocalOf<Shape> { CircleShape }
 val LocalDarkTheme = staticCompositionLocalOf { false }
 val LocalAppearance = androidx.compose.runtime.compositionLocalOf { com.pixelgram.android.settings.AppearanceSettings() }
+val LocalUiStyle = androidx.compose.runtime.staticCompositionLocalOf { com.pixelgram.android.settings.UiStyle.MD3E }
 
 fun countLabel(value: Int, exact: Boolean): String = if (!exact && value > 999) "999+" else value.toString()
 

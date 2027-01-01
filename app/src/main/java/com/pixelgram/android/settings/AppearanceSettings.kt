@@ -25,6 +25,9 @@ import kotlinx.coroutines.launch
 
 enum class ThemeMode { System, Light, Dark }
 
+/** Which design system renders the (unchanged) screen tree. */
+enum class UiStyle { MD3E, MIUIX }
+
 enum class NavBarStyle { Expressive, Classic }
 
 enum class DrawerEntry { Saved, Archive, NewGroup, Contacts, Pixel, Settings, Theme, Lock }
@@ -98,6 +101,8 @@ data class AppearanceSettings(
     val telegramDarkSeed: Int = 0,
     val chatWallpaper: String = "",
     val themeMode: ThemeMode = ThemeMode.System,
+    val uiStyle: UiStyle = UiStyle.MD3E,
+    val paletteName: String = "",
     val dynamicColor: Boolean = Build.VERSION.SDK_INT >= 31,
     val dynamicIcon: Boolean = false,
     val customIcon: LauncherIcon? = null,
@@ -199,6 +204,8 @@ private val Context.store by preferencesDataStore("appearance")
 class AppearanceStore(private val context: Context, private val scope: CoroutineScope) {
     private object Keys {
         val Theme = stringPreferencesKey("theme")
+        val UiStyleKey = stringPreferencesKey("ui_style")
+        val PaletteName = stringPreferencesKey("palette_name")
         val Dynamic = booleanPreferencesKey("dynamic")
         val DynamicIcon = booleanPreferencesKey("dynamic_icon")
         val CustomIcon = booleanPreferencesKey("custom_icon")
@@ -307,7 +314,7 @@ class AppearanceStore(private val context: Context, private val scope: Coroutine
         val C_blinkSmoothness = intPreferencesKey("blink_smoothness")
         val booleans = listOf(K_fixedWallpaper, K_backgroundSnow, WideChannelPosts, PhotoCarousel, K_threeLines, K_themeReplies, K_themeWallpapers, K_settingsShapes, C_liquidCursor, C_smoothCursor, C_cursorBlink, C_kittyCursor, Dynamic, DynamicIcon, Mono, CustomIcon, HidePhone, K_materialRounded, PhoneDetails, K_messageSeconds, K_largeEmoji, K_inlineMath, K_previewsAboveText, K_chatRates, K_inlineRates, K_archivePull, K_exactNumbers, K_zalgoFilter, K_relativeLastSeen, K_haptics, K_inAppBackGesture, K_hideAllChats, K_centerTitle, K_scrollChatTitles, K_hideSearch, K_hideStories, K_drawer, K_bottomBar, K_typingBubble, K_keepAlive, SearchArtwork, K_touchWiz, K_lyricsBlur, K_playerCover, K_playerBackground, K_snow, K_translator)
         val ints = listOf(K_themeSeed, K_telegramDarkSeed, C_trailFast, C_trailSlow, C_trailThreshold, C_cursorStretch, C_handleStretch, C_sidePull, C_cursorSpeed, C_cursorWidth, C_blinkCycle, C_blinkSmoothness, Corner, CapsuleInset, CapsuleSpacing, CapsuleHeight, K_bubbleRadius, StickerRadius, K_bubbleTailRadius, K_messageFontSize, K_fontStamp)
-        val strings = listOf(Imported, CustomHeader, K_chatHeader, Conversions, K_telegramTheme, Theme, Shape, KindShapes, NavBar, Pack, DrawerHoliday, FolderTitleMode, NavTabs, NavOrder, DrawerItems, DrawerOrder, K_doubleTapEmoji, TapAction, ForumTabs, K_composerStyle, K_appFont, K_emojiStyle, K_composerLeft, K_composerRight, K_composerExtra, K_aiProvider, K_aiProviders, K_aiModel, K_aiApiKey, K_aiPrompt, K_aiTarget, K_channelButton, K_channelSwipe, CustomLauncher)
+        val strings = listOf(UiStyleKey, PaletteName, Imported, CustomHeader, K_chatHeader, Conversions, K_telegramTheme, Theme, Shape, KindShapes, NavBar, Pack, DrawerHoliday, FolderTitleMode, NavTabs, NavOrder, DrawerItems, DrawerOrder, K_doubleTapEmoji, TapAction, ForumTabs, K_composerStyle, K_appFont, K_emojiStyle, K_composerLeft, K_composerRight, K_composerExtra, K_aiProvider, K_aiProviders, K_aiModel, K_aiApiKey, K_aiPrompt, K_aiTarget, K_channelButton, K_channelSwipe, CustomLauncher)
     }
 
     suspend fun exportValues(): Map<String, String> =
@@ -382,6 +389,8 @@ class AppearanceStore(private val context: Context, private val scope: Coroutine
         themeSeed = p[Keys.K_themeSeed] ?: 0,
         chatWallpaper = p[Keys.K_chatWallpaper] ?: "",
         themeMode = ThemeMode.entries.firstOrNull { it.name == p[Keys.Theme] } ?: ThemeMode.System,
+        uiStyle = UiStyle.entries.firstOrNull { it.name == p[Keys.UiStyleKey] } ?: UiStyle.MD3E,
+        paletteName = p[Keys.PaletteName].orEmpty(),
         dynamicColor = p[Keys.Dynamic] ?: (Build.VERSION.SDK_INT >= 31),
         dynamicIcon = p[Keys.DynamicIcon] ?: false,
         customIcon = p[Keys.CustomLauncher]?.let { stored -> LauncherIcon.entries.firstOrNull { it.name == stored } }
@@ -503,6 +512,8 @@ class AppearanceStore(private val context: Context, private val scope: Coroutine
                 }
                 p[Keys.Imported] = if (next.dynamicColor || next.monochrome || next.wallpaperColors) "" else next.importedTheme
                 p[Keys.Theme] = next.themeMode.name
+                p[Keys.UiStyleKey] = next.uiStyle.name
+                p[Keys.PaletteName] = next.paletteName
                 p[Keys.K_settingsShapes] = next.settingsShapes
                 p[Keys.K_themeReplies] = next.themeReplies
                 p[Keys.K_themeWallpapers] = next.themeWallpapers

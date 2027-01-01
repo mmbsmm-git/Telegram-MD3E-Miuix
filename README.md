@@ -1,61 +1,39 @@
-<p align="center"><img src="docs/logo.svg" width="112" height="112" alt="pixelGram"></p>
+# Telegram MD3E / Miuix
 
-<h1 align="center">pixelGram Android</h1>
+基于 [pixelGram](https://github.com/JettaXP/pixelGram-android) 的分支：一个用 Kotlin + Jetpack Compose 从零写、基于 **TDLib** 的完整 Telegram 客户端，本身已经是 **Material 3 Expressive**（`MaterialExpressiveTheme` + `MotionScheme.expressive()`）。本分支只改外观层，不改页面结构与布局。
 
-<p align="center"><a href="README.ru.md">Русский</a></p>
+## 相对上游的改动
 
-<p align="center"><a href="https://rookieenough.github.io/Orion-Data/app/?id=pixelgram"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="56"></a></p>
+- **界面风格切换**：设置 → 外观 → 界面风格，MD3E / Miuix 一键切换
+  - MD3E：`MaterialExpressiveTheme`（material3 1.5.0-rc01，Expressive 形状/排版/动效）
+  - Miuix：`MiuixTheme` + `ThemeController`（miuix 0.9.2，HyperOS Monet 观感），并把 Miuix 的配色映射回 Material 3 `ColorScheme`，所有原有屏幕无需改写即可换肤
+- **莫奈取色**：Android 12+ 跟随壁纸（MD3E `dynamicLight/DarkColorScheme`；Miuix `MonetSystem`）
+- **7 套内置配色**：奶油蓝、樱花粉、抹茶绿、海盐蓝、橘子汽水、薰衣草、燕麦极简。MD3E 走 `chatScheme(seed, dark)` 的 M3 色板，Miuix 走 `keyColor` 种子
+- 风格、配色名、种子色用 DataStore 持久化，随外观设置备份/恢复
+- CI：支持 `API_ID` / `API_HASH` secrets；失败自动开 issue 贴 build.log
 
-A Telegram client for Android written from scratch in Kotlin and Jetpack Compose with Material 3 Expressive, built on [TDLib](https://github.com/tdlib/td).
+会话列表、聊天、媒体、通话、贴纸、机器人、通知、设置树等全部沿用上游实现，**布局与导航不变**。
 
-Companion of [pixelGram Desktop](https://github.com/JettaXP/pixelGram).
+## 登录（重要）
 
-## Demo chats
+Telegram 要求第三方客户端使用自己的 `api_id` / `api_hash`（从 https://my.telegram.org 获取）。
 
-Build and open the isolated debug app on a connected Android device with the following commands.
+- 本地构建：在项目根目录 `local.properties` 写
+  ```
+  API_ID=123456
+  API_HASH=0123456789abcdef0123456789abcdef
+  ```
+- GitHub Actions：仓库 Settings → Secrets and variables → Actions 加 `API_ID`、`API_HASH`（或沿用上游的 `KEYS` secret 写入完整 local.properties）。
+- 没配凭据时 APK 仍能编译，但**无法登录**（`BuildConfig.API_ID` 为 0），CI 会给出 warning。这不是客户端缺陷，是 Telegram 的硬性要求。
 
-```sh
-./gradlew :app:installDebug -PpixelgramTest=true
-adb shell am start -n com.pixelgram.android.demo/com.pixelgram.android.MainActivity
-```
+`GOOGLE_SERVICES_JSON`（FCM 推送）、`KEYSTORE`（固定签名）、`LASTFM_API_KEY`、`KEYS` 都是可选的。
 
-The demo uses local sample chats. To render the chat list and appearance settings without a device, run the Robolectric tests. Images are written to `app/build/screens/`.
+## 构建
 
-```sh
-./gradlew :app:testDebugUnitTest --tests '*.Screens.chats' --tests '*.Screens.customTitle*' --tests '*.ChatListTitleTest'
-```
+CI 会自动编译 TDLib（commit 固定在 `TDLIB_COMMIT`，产物有缓存）并产出 release APK 与 arm64 单 ABI 包。
 
-## Screenshots
+本地：`./gradlew :app:assembleDebug`，需要先把编译好的 TDLib `.so` 放到 `tdlib/src/main/jniLibs/<abi>/`，详见上游 README。
 
-| | | |
-|:-:|:-:|:-:|
-| <img src="docs/screenshots/chats.png" width="240" alt="Chats"> | <img src="docs/screenshots/chat.png" width="240" alt="Chat"> | <img src="docs/screenshots/message_menu.png" width="240" alt="Message menu"> |
-| <img src="docs/screenshots/player.png" width="240" alt="Player"> | <img src="docs/screenshots/profile.png" width="240" alt="Profile"> | <img src="docs/screenshots/pixel_settings.png" width="240" alt="pixelGram settings"> |
+## 许可
 
-## Status
-
-Early development. Working now: sign in by phone, code, 2FA password and QR; chat list with folders as chips and archive; chats with replies and swipe-to-reply; contacts; profile with an expressive QR code; active sessions; pixelGram Settings (theme, dynamic color, monochrome, avatar shapes, hidden phone number).
-
-## Building
-
-1. Build TDLib for Android (`example/android` in the TDLib repository, commit pinned in `.github/workflows/build.yml`) and put the resulting `.so` files into `tdlib/src/main/jniLibs/<abi>/`.
-2. Add your Telegram API credentials from [my.telegram.org](https://my.telegram.org) to `local.properties`:
-   ```
-   API_ID=...
-   API_HASH=...
-   ```
-3. Run `./gradlew :app:assembleDebug` (optionally `-PtargetAbi=arm64-v8a`).
-
-CI does all of this automatically and caches the TDLib build.
-
-## Credits
-
-- [TDLib](https://github.com/tdlib/td) — Telegram Database Library
-- [Mategram](https://github.com/MG-Devs-Team/Mategram) — design ideas for the numeric keypad and swipe-to-reply
-- Material 3 Expressive by Google
-- [Telegram for Android](https://github.com/DrKLO/Telegram/blob/eee720ef5e48e1c434f4c5a83698dc4ada34aaa9/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DrawerLayoutAdapter.java#L261-L290) — original seasonal drawer icons and [holiday dates](https://github.com/DrKLO/Telegram/blob/4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java#L4255-L4272)
-- [Google Fonts](https://fonts.google.com/metadata/fonts) — family names and categories for the font catalog
-
-## License
-
-GPL-3.0, see [LICENSE](LICENSE)
+GPL-3.0（沿用 pixelGram）。TDLib 为 Boost 1.0，miuix 为 Apache-2.0。非官方客户端，需使用自己的 API 凭据，不得冒用 Telegram 名称与图标。

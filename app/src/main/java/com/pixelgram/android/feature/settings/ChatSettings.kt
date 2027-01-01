@@ -16,6 +16,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
@@ -254,6 +256,55 @@ internal fun ChatSettings(graph: AppGraph, navigator: Navigator) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThemeOptions(settings: AppearanceSettings, update: ((AppearanceSettings) -> AppearanceSettings) -> Unit) {
+    // Design-system switch: the screen tree and layout are untouched, only the
+    // theme wrapper (MD3E MaterialExpressiveTheme vs MiuixTheme) changes.
+    Text("界面风格", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        com.pixelgram.android.settings.UiStyle.entries.forEachIndexed { index, style ->
+            ToggleButton(
+                checked = settings.uiStyle == style,
+                onCheckedChange = { update { it.copy(uiStyle = style) } },
+                colors = androidx.compose.material3.ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                modifier = Modifier.weight(1f),
+            ) { Text(if (style == com.pixelgram.android.settings.UiStyle.MD3E) "MD3E" else "Miuix") }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    Text("内置配色", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(vertical = 6.dp),
+    ) {
+        com.pixelgram.android.ui.theme.StylePalettes.presets.forEach { preset ->
+            androidx.compose.material3.FilterChip(
+                selected = settings.paletteName == preset.name && !settings.dynamicColor,
+                onClick = {
+                    update {
+                        it.copy(
+                            paletteName = preset.name,
+                            themeSeed = preset.accent.toArgb(),
+                            dynamicColor = false,
+                            monochrome = false,
+                            wallpaperColors = false,
+                        )
+                    }
+                },
+                label = { Text(preset.name) },
+                leadingIcon = {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(preset.accent)
+                    )
+                },
+            )
+        }
+    }
+    Spacer(Modifier.height(6.dp))
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
