@@ -253,7 +253,7 @@ internal fun ChatSettings(graph: AppGraph, navigator: Navigator) {
     Spacer(Modifier.height(24.dp))
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ThemeOptions(settings: AppearanceSettings, update: ((AppearanceSettings) -> AppearanceSettings) -> Unit) {
     // Design-system switch: the screen tree and layout are untouched, only the
