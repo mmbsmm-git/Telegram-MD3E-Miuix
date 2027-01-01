@@ -155,7 +155,7 @@ fun SettingsTab(graph: AppGraph, navigator: Navigator, onOpenDrawer: (() -> Unit
                     )
                 }
             }
-            SettingsGroup {
+            if (!com.pixelgram.android.ui.UiCleaner.HIDE_PREMIUM_PROMO) SettingsGroup {
                 val balance by androidx.compose.runtime.produceState<org.drinkless.tdlib.TdApi.StarAmount?>(null) { value = com.pixelgram.android.feature.premium.starBalance(graph) }
                 SettingsItem(
                     title = stringResource(R.string.premium_title),
